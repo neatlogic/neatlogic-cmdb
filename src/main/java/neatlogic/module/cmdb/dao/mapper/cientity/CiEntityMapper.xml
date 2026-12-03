@@ -1977,6 +1977,11 @@
         <!--不是所有和cientity相关的表都能删除，例如cmdb_cientity_transaction，预防配置项删除后再恢复-->
     </delete>
 
+    <select id="getInspectStateForUpdate" resultType="neatlogic.framework.cmdb.dto.cientity.CiEntityVo">
+        SELECT id, inspect_status AS inspectStatus, inspect_time AS inspectTime
+        FROM cmdb_cientity WHERE id = #{id} FOR UPDATE
+    </select>
+
     <update id="updateCiEntityInspectStatus" parameterType="neatlogic.framework.cmdb.dto.cientity.CiEntityVo">
         update cmdb_cientity
         set inspect_status = #{inspectStatus},

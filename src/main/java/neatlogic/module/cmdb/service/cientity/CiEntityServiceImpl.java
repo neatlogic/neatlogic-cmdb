@@ -25,6 +25,9 @@ import neatlogic.framework.cmdb.attrvaluehandler.core.IAttrValueHandler;
 import neatlogic.framework.cmdb.cientityevent.CiEntityEventManager;
 import neatlogic.framework.cmdb.cientityevent.CiEntityEventType;
 import neatlogic.framework.cmdb.crossover.ICiEntityCrossoverService;
+import neatlogic.framework.cmdb.crossover.ICiEntityInspectStatusResolver;
+import neatlogic.framework.cmdb.enums.alertlevel.AlertLevelType;
+import neatlogic.framework.crossover.CrossoverServiceFactory;
 import neatlogic.framework.cmdb.dto.attrexpression.RebuildAuditVo;
 import neatlogic.framework.cmdb.dto.ci.AttrVo;
 import neatlogic.framework.cmdb.dto.ci.CiViewVo;
@@ -85,6 +88,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Collectors;
 
+/** 处理配置项数据及其关联状态。 */
 @Service
 public class CiEntityServiceImpl implements CiEntityService, ICiEntityCrossoverService {
     private static final Logger logger = LoggerFactory.getLogger(CiEntityServiceImpl.class);
@@ -123,6 +127,57 @@ public class CiEntityServiceImpl implements CiEntityService, ICiEntityCrossoverS
 
     @Resource
     private InvokeEntityMapper invokeEntityMapper;
+
+    @Resource
+    private CiEntityAlertMapper ciEntityAlertMapper;
+    @Resource
+    private AlertLevelMapper alertLevelMapper;
+
+    /** 在同一事务内合并最新报告状态并同步配置项巡检告警。 */
+    @Override
+    @Transactional
+    public void updateInspectStatus(CiEntityInspectVo inspection) {
+        Long resourceId = inspection.getCiEntityId();
+        CiEntityVo entity = ciEntityMapper.getInspectStateForUpdate(resourceId);
+        Date inspectTime = inspection.getInspectTime();
+        if (entity == null || (inspectTime != null && entity.getInspectTime() != null && inspectTime.before(entity.getInspectTime()))) {
+            return;
+        }
+        // 在资源行锁内读取最新报告，防止迟到的比对覆盖新作业已经上报的状态。
+        String status = inspection.getInspectStatus();
+        ICiEntityInspectStatusResolver resolver = CrossoverServiceFactory.tryToGetApi(ICiEntityInspectStatusResolver.class);
+        if (resolver != null) {
+            status = resolver.resolveInspectStatus(resourceId, inspection.getJobId(), status);
+        }
+        if (inspectTime == null) {
+            inspectTime = entity.getInspectTime();
+            if (inspectTime == null || StringUtils.equalsIgnoreCase(entity.getInspectStatus(), status)) {
+                return;
+            }
+        }
+        if (status == null) {
+            return;
+        }
+        entity.setInspectTime(inspectTime);
+        entity.setInspectStatus(status);
+        ciEntityMapper.updateCiEntityInspectStatus(entity);
+
+        List<AlertLevelVo> levels = alertLevelMapper.getAlertLevelByType(AlertLevelType.INSPECT.getValue());
+        if (CollectionUtils.isNotEmpty(levels)) {
+            ciEntityAlertMapper.deleteCiEntityAlertByCiEntityIdAndLevelList(resourceId,
+                    levels.stream().map(AlertLevelVo::getLevel).collect(Collectors.toList()));
+            if (!"normal".equalsIgnoreCase(status)) {
+                AlertLevelVo level = alertLevelMapper.getAlertLevelByNameAndType(status, AlertLevelType.INSPECT.getValue());
+                if (level != null) {
+                    CiEntityAlertVo alert = new CiEntityAlertVo();
+                    alert.setLevel(level.getLevel());
+                    alert.setCiEntityId(resourceId);
+                    alert.setAlertTime(inspectTime);
+                    ciEntityAlertMapper.insertCiEntityAlert(alert);
+                }
+            }
+        }
+    }
 
     @Override
     public CiEntityVo getCiEntityBaseInfoById(Long ciEntityId) {

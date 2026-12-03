@@ -269,6 +269,9 @@ public interface CiEntityMapper extends ICiEntityCrossoverMapper {
 
     int getCiEntityIdListCountByCiName(@Param("ciName") String ciName);
 
+    /** 串行更新同一资源的巡检状态及其告警记录。 */
+    CiEntityVo getInspectStateForUpdate(Long id);
+
     void updateCiEntityInspectStatus(CiEntityVo ciEntityVo);
 
     void updateCiEntityMonitorStatus(CiEntityVo ciEntityVo);
