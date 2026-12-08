@@ -52,6 +52,15 @@
         LIMIT #{startNum}, #{pageSize}
     </select>
 
+    <select id="countResourceSceneData" resultType="int">
+        SELECT COUNT(*) FROM (${sceneSql}) resource_scene
+    </select>
+
+    <select id="getResourceSceneDataList" resultType="java.util.Map">
+        SELECT * FROM (${sceneSql}) resource_scene
+        LIMIT #{startNum}, #{pageSize}
+    </select>
+
     <select id="getApplicationListDisplay" resultType="neatlogic.framework.cmdb.dto.resourcecenter.ApplicationListDisplayVo">
         SELECT
             `id`,

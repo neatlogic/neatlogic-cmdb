@@ -27,6 +27,7 @@ import neatlogic.framework.cmdb.dto.resourcecenter.config.*;
 import neatlogic.framework.cmdb.enums.RelDirectionType;
 import neatlogic.framework.cmdb.exception.ci.CiNotFoundException;
 import neatlogic.framework.cmdb.exception.resourcecenter.ResourceViewFieldMappingException;
+import neatlogic.framework.cmdb.utils.ResourceEntityFactory;
 import neatlogic.framework.cmdb.utils.ResourceViewGenerateSqlUtil;
 import neatlogic.framework.cmdb.utils.ResourceViewGenerateSqlUtilForTiDB;
 import neatlogic.framework.common.dto.BasePageVo;
@@ -45,7 +46,6 @@ import neatlogic.module.cmdb.dao.mapper.ci.AttrMapper;
 import neatlogic.module.cmdb.dao.mapper.ci.CiMapper;
 import neatlogic.module.cmdb.dao.mapper.globalattr.GlobalAttrMapper;
 import neatlogic.module.cmdb.dao.mapper.resourcecenter.ResourceEntityMapper;
-import neatlogic.framework.cmdb.utils.ResourceEntityFactory;
 import net.sf.jsqlparser.schema.Column;
 import net.sf.jsqlparser.schema.Table;
 import net.sf.jsqlparser.statement.create.table.ColDataType;
@@ -86,9 +86,11 @@ public class ResourceBuildSqlServiceImpl implements ResourceBuildSqlService, IRe
     @Resource
     private DataBaseViewInfoMapper dataBaseViewInfoMapper;
 
+    /** 校验场景配置，仍使用物理视图的场景同时更新数据库对象。 */
     @Override
     public String buildResourceView(ResourceEntityVo resourceEntityVo) {
         String viewName = resourceEntityVo.getName();
+        boolean dynamicScene = AssetDetailScene.matches(viewName);
         ResourceEntityConfigVo originalConfig = resourceEntityVo.getConfig();
         String select = null;
         String error = StringUtils.EMPTY;
@@ -97,6 +99,9 @@ public class ResourceBuildSqlServiceImpl implements ResourceBuildSqlService, IRe
             Map<String, Column> fieldName2ColumnMap = new HashMap<>();
             PlainSelect plainSelect = getPlainSelect(config, fieldName2ColumnMap);
             select = plainSelect.toString();
+            if (dynamicScene) {
+                return select;
+            }
             String md5 = Md5Util.encryptMD5(select);
             boolean needCreateView = true;
             String tableType = schemaMapper.checkTableOrViewIsExists(TenantContext.get().getDataDbName(), viewName);
@@ -137,8 +142,8 @@ public class ResourceBuildSqlServiceImpl implements ResourceBuildSqlService, IRe
             error = ExceptionUtils.getStackTrace(ex);
         } finally {
             if (StringUtils.isNotBlank(error)) {
-                String tableType = schemaMapper.checkTableOrViewIsExists(TenantContext.get().getDataDbName(), viewName);
-                if (!Objects.equals(tableType, "BASE TABLE")) {
+                if (!dynamicScene && !Objects.equals("BASE TABLE",
+                        schemaMapper.checkTableOrViewIsExists(TenantContext.get().getDataDbName(), viewName))) {
                     EscapeTransactionJob.State s = new EscapeTransactionJob(() -> {
                         schemaMapper.deleteView(TenantContext.get().getDataDbName() + "." + viewName);
                         List<String> fieldNameList = ResourceEntityFactory.getFieldNameListByViewName(viewName);

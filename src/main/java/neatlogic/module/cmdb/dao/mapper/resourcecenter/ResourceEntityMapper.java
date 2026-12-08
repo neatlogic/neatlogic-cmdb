@@ -15,7 +15,6 @@ package neatlogic.module.cmdb.dao.mapper.resourcecenter;
 import neatlogic.framework.cmdb.crossover.IResourceEntityCrossoverMapper;
 import neatlogic.framework.cmdb.dto.resourcecenter.ApplicationListDisplayVo;
 import neatlogic.framework.cmdb.dto.resourcecenter.AssetListDisplayVo;
-import neatlogic.framework.cmdb.dto.resourcecenter.ResourceSearchVo;
 import neatlogic.framework.cmdb.dto.resourcecenter.config.ResourceEntityVo;
 import org.apache.ibatis.annotations.Param;
 
@@ -34,6 +33,12 @@ public interface ResourceEntityMapper extends IResourceEntityCrossoverMapper {
     int getResourceEntityViewDataCount(String name);
 
     List<Map<String, Object>> getResourceEntityViewDataList(@Param("name") String name, @Param("startNum") int startNum, @Param("pageSize") int pageSize);
+
+    /** 统计动态场景的数据行数，SQL 由 CMDB 生成。 */
+    int countResourceSceneData(@Param("sceneSql") String sceneSql);
+
+    /** 按页预览动态场景的数据，SQL 由 CMDB 生成。 */
+    List<Map<String, Object>> getResourceSceneDataList(@Param("sceneSql") String sceneSql, @Param("startNum") int startNum, @Param("pageSize") int pageSize);
 
     ApplicationListDisplayVo getApplicationListDisplay();
 

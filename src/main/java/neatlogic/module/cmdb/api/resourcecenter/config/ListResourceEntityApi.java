@@ -19,6 +19,7 @@ import neatlogic.framework.cmdb.dto.resourcecenter.config.ResourceEntityConfigVo
 import neatlogic.framework.cmdb.dto.resourcecenter.config.ResourceEntityVo;
 import neatlogic.framework.cmdb.dto.resourcecenter.config.SceneEntityVo;
 import neatlogic.framework.cmdb.enums.resourcecenter.Status;
+import neatlogic.framework.cmdb.utils.ResourceEntityFactory;
 import neatlogic.framework.common.util.ModuleUtil;
 import neatlogic.framework.dto.module.ModuleVo;
 import neatlogic.framework.restful.annotation.Description;
@@ -28,7 +29,7 @@ import neatlogic.framework.restful.annotation.Param;
 import neatlogic.framework.restful.constvalue.OperationTypeEnum;
 import neatlogic.framework.restful.core.privateapi.PrivateApiComponentBase;
 import neatlogic.module.cmdb.dao.mapper.resourcecenter.ResourceEntityMapper;
-import neatlogic.framework.cmdb.utils.ResourceEntityFactory;
+import neatlogic.module.cmdb.service.resourcecenter.resource.AssetDetailScene;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
@@ -65,7 +66,7 @@ public class ListResourceEntityApi extends PrivateApiComponentBase {
         return null;
     }
 
-    /** 返回视图配置列表，内置视图名称按当前请求语言显示，扩展视图保留自定义名称。 */
+    /** 返回视图配置列表，资产清单场景使用保存时的配置状态。 */
     @Output({
             @Param(name = "Return", explode = ResourceEntityVo[].class, desc = "common.tbodylist")
     })
@@ -94,15 +95,17 @@ public class ListResourceEntityApi extends PrivateApiComponentBase {
             } else {
                 resourceEntityVo.setModuleName(sceneEntityVo.getModuleId());
             }
-            try {
-                resourceEntityMapper.getResourceEntityViewDataList(sceneEntityVo.getName(), 0, 1);
-            } catch (Exception e) {
-                resourceEntityVo.setStatus(Status.ERROR.getValue());
-                String error = resourceEntityVo.getError();
-                if (StringUtils.isNotBlank(error)) {
-                    resourceEntityVo.setError(error + e.getMessage());
-                } else {
-                    resourceEntityVo.setError(e.getMessage());
+            if (!AssetDetailScene.matches(sceneEntityVo.getName())) {
+                try {
+                    resourceEntityMapper.getResourceEntityViewDataList(sceneEntityVo.getName(), 0, 1);
+                } catch (Exception e) {
+                    resourceEntityVo.setStatus(Status.ERROR.getValue());
+                    String error = resourceEntityVo.getError();
+                    if (StringUtils.isNotBlank(error)) {
+                        resourceEntityVo.setError(error + e.getMessage());
+                    } else {
+                        resourceEntityVo.setError(e.getMessage());
+                    }
                 }
             }
             resultList.add(resourceEntityVo);

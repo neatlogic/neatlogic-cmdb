@@ -6,6 +6,7 @@ import neatlogic.framework.asynchronization.threadlocal.TenantContext;
 import neatlogic.framework.auth.core.AuthAction;
 import neatlogic.framework.cmdb.auth.label.CMDB;
 import neatlogic.framework.cmdb.dto.resourcecenter.config.ResourceEntityConfigVo;
+import neatlogic.framework.cmdb.utils.ResourceEntityFactory;
 import neatlogic.framework.common.constvalue.ApiParamType;
 import neatlogic.framework.common.dto.BasePageVo;
 import neatlogic.framework.dao.mapper.SchemaMapper;
@@ -14,7 +15,10 @@ import neatlogic.framework.restful.constvalue.OperationTypeEnum;
 import neatlogic.framework.restful.core.privateapi.PrivateApiComponentBase;
 import neatlogic.framework.util.TableResultUtil;
 import neatlogic.module.cmdb.dao.mapper.resourcecenter.ResourceEntityMapper;
-import neatlogic.framework.cmdb.utils.ResourceEntityFactory;
+import neatlogic.module.cmdb.service.resourcecenter.resource.AssetDetailScene;
+import net.sf.jsqlparser.expression.Alias;
+import net.sf.jsqlparser.statement.select.PlainSelect;
+import net.sf.jsqlparser.statement.select.SelectExpressionItem;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -22,6 +26,7 @@ import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @AuthAction(action = CMDB.class)
@@ -39,6 +44,7 @@ public class GetResourceEntityViewDataListApi extends PrivateApiComponentBase {
         return "nmcarc.getresourceentityviewdatalistapi.getname";
     }
 
+    /** 使用动态查询预览资产清单，其余场景继续读取数据库视图。 */
     @Input({
             @Param(name = "name", type = ApiParamType.STRING, isRequired = true, desc = "common.name"),
             @Param(name = "currentPage", type = ApiParamType.INTEGER, desc = "common.currentpage"),
@@ -65,7 +71,21 @@ public class GetResourceEntityViewDataListApi extends PrivateApiComponentBase {
             }
         }
         JSONArray theadList = new JSONArray();
-        List<String> columnNameList = schemaMapper.getTableOrViewAllColumnNameList(TenantContext.get().getDataDbName(), name);
+        String sceneSql = null;
+        List<String> columnNameList;
+        if (AssetDetailScene.matches(name)) {
+            PlainSelect select = AssetDetailScene.buildSelect();
+            sceneSql = select.toString();
+            columnNameList = select.getSelectItems().stream()
+                    .filter(SelectExpressionItem.class::isInstance)
+                    .map(SelectExpressionItem.class::cast)
+                    .map(SelectExpressionItem::getAlias)
+                    .filter(Objects::nonNull)
+                    .map(Alias::getName)
+                    .toList();
+        } else {
+            columnNameList = schemaMapper.getTableOrViewAllColumnNameList(TenantContext.get().getDataDbName(), name);
+        }
         for (String fieldName : fieldNameList) {
             if (columnNameList.contains(fieldName)) {
                 JSONObject thead = new JSONObject();
@@ -75,12 +95,22 @@ public class GetResourceEntityViewDataListApi extends PrivateApiComponentBase {
             }
         }
         BasePageVo basePageVo = paramObj.toJavaObject(BasePageVo.class);
-        int rowNum = resourceEntityMapper.getResourceEntityViewDataCount(name);
+        int rowNum;
+        if (sceneSql != null) {
+            rowNum = resourceEntityMapper.countResourceSceneData(sceneSql);
+        } else {
+            rowNum = resourceEntityMapper.getResourceEntityViewDataCount(name);
+        }
         if (rowNum == 0) {
             return new JSONObject();
         }
         basePageVo.setRowNum(rowNum);
-        List<Map<String, Object>> tbodyList = resourceEntityMapper.getResourceEntityViewDataList(name, basePageVo.getStartNum(), basePageVo.getPageSize());
+        List<Map<String, Object>> tbodyList;
+        if (sceneSql != null) {
+            tbodyList = resourceEntityMapper.getResourceSceneDataList(sceneSql, basePageVo.getStartNum(), basePageVo.getPageSize());
+        } else {
+            tbodyList = resourceEntityMapper.getResourceEntityViewDataList(name, basePageVo.getStartNum(), basePageVo.getPageSize());
+        }
         return TableResultUtil.getResult(theadList, tbodyList, basePageVo);
     }
 
