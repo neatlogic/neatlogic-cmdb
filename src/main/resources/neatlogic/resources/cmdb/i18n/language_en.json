@@ -270,6 +270,7 @@
             "limitattrentity": "Whether to limit the number of referenced attributes, default value is: true",
             "limitrelentity": "Whether to limit the number of relationships, default value is: true",
             "needaction": "Do you need an action column? If you need to check the operation permissions, the action column will be returned based on the results",
+            "needgrouplist": "Whether to return the configuration item's groups, including their IDs and names. Defaults to false.",
             "showattrrellist": "List of fields to be displayed, including attribute relationships and constants, format: attr_ Xxx, relfrom_ Xxx or relto_ Xxx, xxx is the corresponding ID"
           }
         }

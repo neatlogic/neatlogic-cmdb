@@ -33,6 +33,14 @@
           and a.is_active = 1
     </select>
 
+    <select id="getGroupListByCiEntityId" resultType="neatlogic.framework.cmdb.dto.group.GroupVo" useCache="false">
+        SELECT DISTINCT g.id, g.name
+        FROM cmdb_cientity_group eg
+        JOIN cmdb_group g ON g.id = eg.group_id
+        WHERE eg.cientity_id = #{ciEntityId}
+        ORDER BY g.name, g.id
+    </select>
+
     <select id="getCiIdByGroupIdList" resultType="java.lang.Long" useCache="true">
         SELECT
         `ci_id`

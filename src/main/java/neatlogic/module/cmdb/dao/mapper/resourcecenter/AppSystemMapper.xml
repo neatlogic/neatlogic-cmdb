@@ -16,6 +16,12 @@
         where `id` = #{value}
     </select>
 
+    <select id="listAppSystems" resultType="neatlogic.framework.cmdb.dto.resourcecenter.entity.AppSystemVo">
+        select distinct `id`, `name`, `type_id` as typeId
+        from @{DATA_SCHEMA}.`scence_appsystem`
+        order by `name`, `id`
+    </select>
+
     <select id="getAppSystemListByIdList" resultType="neatlogic.framework.cmdb.dto.resourcecenter.entity.AppSystemVo">
         select `name`, `id`, `abbr_name` as abbrName
         from @{DATA_SCHEMA}.`scence_appsystem`

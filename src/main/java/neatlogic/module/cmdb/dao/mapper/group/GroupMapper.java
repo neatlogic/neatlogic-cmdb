@@ -43,6 +43,9 @@ public interface GroupMapper {
 
     List<GroupVo> getActiveGroupByCiId(Long ciId);
 
+    /** 查询配置项已关联的团体，同一团体只返回一次。 */
+    List<GroupVo> getGroupListByCiEntityId(@Param("ciEntityId") Long ciEntityId);
+
     List<Long> getCiIdByGroupIdList(@Param("groupIdList") List<Long> groupIdList, @Param("ciIdList") List<Long> ciIdList, @Param("typeList") List<String> typeList);
 
     List<Long> getCiEntityIdByGroupIdList(@Param("groupIdList") List<Long> groupIdList,

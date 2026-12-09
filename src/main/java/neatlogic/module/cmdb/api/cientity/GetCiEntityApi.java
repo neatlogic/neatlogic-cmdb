@@ -18,6 +18,7 @@ import neatlogic.framework.auth.core.AuthAction;
 import neatlogic.framework.cmdb.auth.label.CMDB_BASE;
 import neatlogic.framework.cmdb.dto.ci.CiVo;
 import neatlogic.framework.cmdb.dto.cientity.CiEntityVo;
+import neatlogic.framework.cmdb.dto.group.GroupVo;
 import neatlogic.framework.cmdb.enums.CiAuthType;
 import neatlogic.framework.cmdb.enums.TransactionActionType;
 import neatlogic.framework.cmdb.enums.group.GroupType;
@@ -29,6 +30,7 @@ import neatlogic.framework.restful.annotation.*;
 import neatlogic.framework.restful.constvalue.OperationTypeEnum;
 import neatlogic.framework.restful.core.privateapi.PrivateApiComponentBase;
 import neatlogic.module.cmdb.dao.mapper.ci.CiMapper;
+import neatlogic.module.cmdb.dao.mapper.group.GroupMapper;
 import neatlogic.module.cmdb.service.ci.CiAuthChecker;
 import neatlogic.module.cmdb.service.cientity.CiEntityService;
 import org.apache.commons.collections4.CollectionUtils;
@@ -55,6 +57,9 @@ public class GetCiEntityApi extends PrivateApiComponentBase {
     @Resource
     private CiMapper ciMapper;
 
+    @Resource
+    private GroupMapper groupMapper;
+
     @Override
     public String getToken() {
         return "/cmdb/cientity/get";
@@ -77,6 +82,7 @@ public class GetCiEntityApi extends PrivateApiComponentBase {
             @Param(name = "limitRelEntity", type = ApiParamType.BOOLEAN, desc = "nmcac.getcientityapi.input.param.desc.limitrelentity"),
             @Param(name = "limitAttrEntity", type = ApiParamType.BOOLEAN, desc = "nmcac.getcientityapi.input.param.desc.limitattrentity"),
             @Param(name = "showAttrRelList", type = ApiParamType.JSONARRAY, desc = "nmcac.getcientityapi.input.param.desc.showattrrellist"),
+            @Param(name = "needGroupList", type = ApiParamType.BOOLEAN, desc = "nmcac.getcientityapi.input.param.desc.needgrouplist"),
             @Param(name = "needAction", type = ApiParamType.BOOLEAN, desc = "nmcac.getcientityapi.input.param.desc.needaction")})
     @Output({@Param(explode = CiEntityVo.class)})
     @Description(desc = "nmcac.getcientityapi.getname")
@@ -158,6 +164,17 @@ public class GetCiEntityApi extends PrivateApiComponentBase {
         entityObj.put("isVirtual", ciEntityVo.getIsVirtual());
         entityObj.put("tagList", ciEntityVo.getTagList());
         entityObj.put("authData", ciEntityVo.getAuthData());
+        if (jsonObj.getBooleanValue("needGroupList")) {
+            // 详情页只需要团体标识和名称，避免返回团体规则与授权列表。
+            JSONArray groupList = new JSONArray();
+            for (GroupVo groupVo : groupMapper.getGroupListByCiEntityId(ciEntityVo.getId())) {
+                JSONObject group = new JSONObject();
+                group.put("id", groupVo.getId());
+                group.put("name", groupVo.getName());
+                groupList.add(group);
+            }
+            entityObj.put("groupList", groupList);
+        }
         return entityObj;
     }
 

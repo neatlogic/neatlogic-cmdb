@@ -270,6 +270,7 @@
             "limitattrentity": "是否限制引用属性数量，默认值是:true",
             "limitrelentity": "是否限制关系数量，默认值是:true",
             "needaction": "是否需要操作列，如果需要检查操作权限，会根据结果返回action列",
+            "needgrouplist": "是否返回配置项所属团体列表，包含团体标识和名称，默认不返回",
             "showattrrellist": "需要显示的字段列表，包括属性关系和常量，格式：attr_xxx,relfrom_xxx或relto_xxx，xxx是对应id"
           }
         }
