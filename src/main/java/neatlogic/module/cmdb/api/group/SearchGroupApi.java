@@ -30,7 +30,7 @@ import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import java.util.List;
 
-/** 查询团体，团体管理页可按租户配置限制显示的类型。 */
+/** 按租户配置控制搜索结果中是否显示自动化操作团体。 */
 @Service
 @AuthAction(action = CI_MODIFY.class)
 @AuthAction(action = GROUP_MODIFY.class)
@@ -57,34 +57,27 @@ public class SearchGroupApi extends PrivateApiComponentBase {
     }
 
 
-    /** 按 ID 轮询时直接返回数组，管理页分页查询同时返回新增弹窗所需的开关。 */
+    /** 按 ID 查询直接返回数组，分页查询同时返回租户开关。 */
     @Input({@Param(name = "keyword", type = ApiParamType.STRING, desc = "common.keyword"),
             @Param(name = "isActive", type = ApiParamType.INTEGER, desc = "common.isactive", help = "nmcag.searchgroupapi.isactivehelp"),
             @Param(name = "currentPage", type = ApiParamType.INTEGER, desc = "common.currentpage"),
             @Param(name = "pageSize", type = ApiParamType.INTEGER, desc = "common.pagesize"),
-            @Param(name = "idList", type = ApiParamType.JSONARRAY, desc = "nmcag.searchgroupapi.idlist", help = "nmcag.searchgroupapi.idlisthelp"),
-            @Param(name = "forGroupManage", type = ApiParamType.BOOLEAN, desc = "nmcag.searchgroupapi.forgroupmanage", help = "nmcag.searchgroupapi.forgroupmanagehelp")
+            @Param(name = "idList", type = ApiParamType.JSONARRAY, desc = "nmcag.searchgroupapi.idlist", help = "nmcag.searchgroupapi.idlisthelp")
     })
     @Output({@Param(explode = GroupVo[].class)})
     @Description(desc = "nmcag.searchgroupapi.description")
     @Override
     public Object myDoService(JSONObject jsonObj) throws Exception {
         GroupVo groupVo = JSON.toJavaObject(jsonObj, GroupVo.class);
-        // 仅限制管理页展示，不改变其他调用方的查询范围或团体授权。
-        boolean forGroupManage = jsonObj.getBooleanValue("forGroupManage");
-        String resourcecenterAuth = forGroupManage ? groupVo.getIsResourcecenterAuth() : null;
-        boolean hideAutoexec = forGroupManage && !"1".equals(resourcecenterAuth);
+        String resourcecenterAuth = groupVo.getIsResourcecenterAuth();
+        boolean hideAutoexec = !"1".equals(resourcecenterAuth);
         List<GroupVo> groupList = groupMapper.searchGroup(groupVo, hideAutoexec);
         if (CollectionUtils.isNotEmpty(groupVo.getIdList())) {
             return groupList;
         }
-        if (forGroupManage || CollectionUtils.isNotEmpty(groupList)) {
-            groupVo.setRowNum(groupMapper.searchGroupCount(groupVo, hideAutoexec));
-        }
+        groupVo.setRowNum(groupMapper.searchGroupCount(groupVo, hideAutoexec));
         JSONObject result = TableResultUtil.getResult(groupList, groupVo);
-        if (forGroupManage) {
-            result.put("isResourcecenterAuth", resourcecenterAuth);
-        }
+        result.put("isResourcecenterAuth", resourcecenterAuth);
         return result;
     }
 }

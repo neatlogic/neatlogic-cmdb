@@ -693,9 +693,7 @@
       "getname": "Search Topology View"
     },
     "searchgroupapi": {
-      "description": "Search groups by page. A nonempty idList returns the group array directly without a tbodyList wrapper.",
-      "forgroupmanage": "Group Management View",
-      "forgroupmanagehelp": "Defaults to false. When true, the search includes automation groups only if is.resourcecenter.auth is set to 1. Paginated results also include isResourcecenterAuth. This option does not affect group permissions.",
+      "description": "Search results include automation groups only when is.resourcecenter.auth is set to 1. Paginated results include isResourcecenterAuth. A nonempty idList returns the group array directly without a tbodyList wrapper.",
       "getname": "Search Groups",
       "idlist": "Group ID List",
       "idlisthelp": "Match the specified group IDs exactly. A nonempty list disables pagination.",
