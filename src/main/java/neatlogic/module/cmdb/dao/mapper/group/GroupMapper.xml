@@ -113,21 +113,24 @@
 
     <sql id="searchGroupCondition">
         <where>
-            <if test="idList != null and idList.size() > 0">
+            <if test="hideAutoexec">
+                and (a.type is null or a.type != 'autoexec')
+            </if>
+            <if test="filter.idList != null and filter.idList.size() > 0">
                 and a.id in
-                <foreach collection="idList" item="item" open="(" close=")" separator=",">#{item}</foreach>
+                <foreach collection="filter.idList" item="item" open="(" close=")" separator=",">#{item}</foreach>
             </if>
-            <if test="isActive != null">
-                and a.is_active = #{isActive}
+            <if test="filter.isActive != null">
+                and a.is_active = #{filter.isActive}
             </if>
-            <if test="keyword != null and keyword != ''">
-                and (a.name LIKE CONCAT('%',#{keyword},'%') or a.description LIKE CONCAT('%',#{keyword},'%'))
+            <if test="filter.keyword != null and filter.keyword != ''">
+                and (a.name LIKE CONCAT('%',#{filter.keyword},'%') or a.description LIKE CONCAT('%',#{filter.keyword},'%'))
             </if>
         </where>
     </sql>
 
 
-    <select id="searchGroup" parameterType="neatlogic.framework.cmdb.dto.group.GroupVo" resultMap="groupResultMap"
+    <select id="searchGroup" resultMap="groupResultMap"
             useCache="false">
         select
         x.*,
@@ -151,15 +154,15 @@
         a.error as error
         from cmdb_group a
         <include refid="searchGroupCondition"></include>
-        <if test="idList == null or idList.size() == 0">
-            LIMIT #{startNum}, #{pageSize}
+        <if test="filter.idList == null or filter.idList.size() == 0">
+            LIMIT #{filter.startNum}, #{filter.pageSize}
         </if>) x
         left join cmdb_ci_group b on x.id = b.group_id
         left join cmdb_group_auth c on x.id = c.group_id
         left join cmdb_ci d on b.ci_id = d.id
     </select>
 
-    <select id="searchGroupCount" parameterType="neatlogic.framework.cmdb.dto.group.GroupVo" resultType="int"
+    <select id="searchGroupCount" resultType="int"
             useCache="false">
         select count(1)
         from cmdb_group a

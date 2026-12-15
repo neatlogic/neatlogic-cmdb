@@ -20,6 +20,7 @@ import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
+/** 维护团体配置、关联配置项和授权范围。 */
 public interface GroupMapper {
     int checkGroupNameIsExists(GroupVo groupVo);
 
@@ -27,9 +28,11 @@ public interface GroupMapper {
 
     int getCiEntityCountByGroupId(Long groupId);
 
-    List<GroupVo> searchGroup(GroupVo groupVo);
+    /** 按展示条件查询团体，按 ID 查询时不分页。 */
+    List<GroupVo> searchGroup(@Param("filter") GroupVo groupVo, @Param("hideAutoexec") boolean hideAutoexec);
 
-    int searchGroupCount(GroupVo groupVo);
+    /** 使用与列表相同的展示条件统计团体总数。 */
+    int searchGroupCount(@Param("filter") GroupVo groupVo, @Param("hideAutoexec") boolean hideAutoexec);
 
     GroupVo getGroupById(Long id);
 

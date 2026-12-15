@@ -691,6 +691,15 @@
     },
     "searchgraphapi": {
       "getname": "搜索拓扑视图"
+    },
+    "searchgroupapi": {
+      "description": "分页搜索团体。传入非空 idList 时直接返回团体数组，不使用 tbodyList 包裹。",
+      "forgroupmanage": "团体管理页查询",
+      "forgroupmanagehelp": "默认为 false。设为 true 时，仅当 is.resourcecenter.auth 为 1 才显示自动化操作团体，分页结果同时返回 isResourcecenterAuth。该选项不影响团体授权。",
+      "getname": "搜索团体信息",
+      "idlist": "团体 ID 列表",
+      "idlisthelp": "按团体 ID 精确查询，列表非空时不分页。",
+      "isactivehelp": "1 表示激活，0 表示禁用。"
     }
   },
   "nmcah": {

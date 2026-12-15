@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import java.util.List;
 
+/** 查询团体，团体管理页可按租户配置限制显示的类型。 */
 @Service
 @AuthAction(action = CI_MODIFY.class)
 @AuthAction(action = GROUP_MODIFY.class)
@@ -47,7 +48,7 @@ public class SearchGroupApi extends PrivateApiComponentBase {
 
     @Override
     public String getName() {
-        return "搜索团体信息";
+        return "nmcag.searchgroupapi.getname";
     }
 
     @Override
@@ -56,26 +57,34 @@ public class SearchGroupApi extends PrivateApiComponentBase {
     }
 
 
-    @Input({@Param(name = "keyword", type = ApiParamType.STRING, desc = "关键字"),
-            @Param(name = "isActive", type = ApiParamType.INTEGER, desc = "是否激活，1：激活，0：禁用"),
-            @Param(name = "currentPage", type = ApiParamType.INTEGER, desc = "当前页"),
-            @Param(name = "pageSize", type = ApiParamType.INTEGER, desc = "每页大小"),
-            @Param(name = "idList", type = ApiParamType.JSONARRAY, desc = "id列表，用于精确查找")
+    /** 按 ID 轮询时直接返回数组，管理页分页查询同时返回新增弹窗所需的开关。 */
+    @Input({@Param(name = "keyword", type = ApiParamType.STRING, desc = "common.keyword"),
+            @Param(name = "isActive", type = ApiParamType.INTEGER, desc = "common.isactive", help = "nmcag.searchgroupapi.isactivehelp"),
+            @Param(name = "currentPage", type = ApiParamType.INTEGER, desc = "common.currentpage"),
+            @Param(name = "pageSize", type = ApiParamType.INTEGER, desc = "common.pagesize"),
+            @Param(name = "idList", type = ApiParamType.JSONARRAY, desc = "nmcag.searchgroupapi.idlist", help = "nmcag.searchgroupapi.idlisthelp"),
+            @Param(name = "forGroupManage", type = ApiParamType.BOOLEAN, desc = "nmcag.searchgroupapi.forgroupmanage", help = "nmcag.searchgroupapi.forgroupmanagehelp")
     })
     @Output({@Param(explode = GroupVo[].class)})
-    @Description(desc = "搜索团体信息接口，如果提供了idList参数，将会直接返回团体列表，没有tbodyList包裹")
+    @Description(desc = "nmcag.searchgroupapi.description")
     @Override
     public Object myDoService(JSONObject jsonObj) throws Exception {
         GroupVo groupVo = JSON.toJavaObject(jsonObj, GroupVo.class);
-        List<GroupVo> groupList = groupMapper.searchGroup(groupVo);
-        if (CollectionUtils.isEmpty(groupVo.getIdList())) {
-            if (CollectionUtils.isNotEmpty(groupList)) {
-                int rowNum = groupMapper.searchGroupCount(groupVo);
-                groupVo.setRowNum(rowNum);
-            }
-            return TableResultUtil.getResult(groupList, groupVo);
-        } else {
+        // 仅限制管理页展示，不改变其他调用方的查询范围或团体授权。
+        boolean forGroupManage = jsonObj.getBooleanValue("forGroupManage");
+        String resourcecenterAuth = forGroupManage ? groupVo.getIsResourcecenterAuth() : null;
+        boolean hideAutoexec = forGroupManage && !"1".equals(resourcecenterAuth);
+        List<GroupVo> groupList = groupMapper.searchGroup(groupVo, hideAutoexec);
+        if (CollectionUtils.isNotEmpty(groupVo.getIdList())) {
             return groupList;
         }
+        if (forGroupManage || CollectionUtils.isNotEmpty(groupList)) {
+            groupVo.setRowNum(groupMapper.searchGroupCount(groupVo, hideAutoexec));
+        }
+        JSONObject result = TableResultUtil.getResult(groupList, groupVo);
+        if (forGroupManage) {
+            result.put("isResourcecenterAuth", resourcecenterAuth);
+        }
+        return result;
     }
 }
